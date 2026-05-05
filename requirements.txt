@@ -1,0 +1,7 @@
+llama-index-core
+llama-index
+llama-hub
+pypdf
+llama-index-llms-ollama
+llama-index-embeddings-huggingface
+optimum[onnxruntime]

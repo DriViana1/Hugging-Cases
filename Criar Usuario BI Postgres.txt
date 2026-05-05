@@ -1,0 +1,44 @@
+DO $$
+DECLARE
+    novo_usuario TEXT := 'srt_bi';
+    senha_segura TEXT := 'M_%$:yx&mq2=4#8{u3';
+    nome_do_banco TEXT := 'srt';
+    nome_do_esquema TEXT := 'srt';
+    user_exists BOOLEAN;
+BEGIN
+    -- Verificar se o usuário já existe
+    SELECT EXISTS (
+        SELECT 1 
+        FROM pg_roles 
+        WHERE rolname = novo_usuario
+    ) INTO user_exists;
+ 
+    IF user_exists THEN
+        -- Alterar a senha do usuário existente
+        EXECUTE format('ALTER ROLE %I WITH PASSWORD %L', novo_usuario, senha_segura);
+        
+        -- Remover todos os privilégios do usuário existente
+        PERFORM format('REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA %I FROM %I', nome_do_esquema, novo_usuario);
+        PERFORM format('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA %I FROM %I', nome_do_esquema, novo_usuario);
+        PERFORM format('REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA %I FROM %I', nome_do_esquema, novo_usuario);
+        PERFORM format('REVOKE ALL PRIVILEGES ON DATABASE %I FROM %I', nome_do_banco, novo_usuario);
+    ELSE
+        -- Criar o usuário
+        EXECUTE format('CREATE ROLE %I WITH LOGIN PASSWORD %L', novo_usuario, senha_segura);
+    END IF;
+ 
+    -- Conceder privilégio de conexão ao banco de dados
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', nome_do_banco, novo_usuario);
+ 
+    -- Conceder privilégio de uso no esquema
+    EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', nome_do_esquema, novo_usuario);
+ 
+    -- Conceder privilégio de SELECT em todas as tabelas e views do esquema
+    EXECUTE format('GRANT SELECT, REFERENCES ON ALL TABLES IN SCHEMA %I TO %I', nome_do_esquema, novo_usuario);
+ 
+    -- Conceder privilégio de EXECUTE em todas as functions e procedures do esquema
+    EXECUTE format('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA %I TO %I', nome_do_esquema, novo_usuario);
+
+    EXECUTE format('GRANT SELECT, REFERENCES ON ALL TABLES IN SCHEMA %I TO %I', nome_do_esquema, novo_usuario);
+
+  END $$;
